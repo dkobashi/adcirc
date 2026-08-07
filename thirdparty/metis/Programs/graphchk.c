@@ -52,7 +52,7 @@ main(int argc, char *argv[])
   printf("\n**********************************************************************\n");
 
 
-  GKfree(&graph.xadj, &graph.adjncy, &graph.vwgt, &graph.adjwgt, LTERM);
+  GKfree((void **)&graph.xadj, (void **)&graph.adjncy, (void **)&graph.vwgt, (void **)&graph.adjwgt, LTERM);
 }  
 
 
