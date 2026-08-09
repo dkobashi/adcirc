@@ -18,25 +18,25 @@ if(NOT BUILD_ADCPREP)
 endif()
 
 set(ADCPREP_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/sizes.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/constants.F90
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/terminate.F90
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/io.F90
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/logging.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/sizes.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/constants.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/terminate.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/io.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/logging.F90
     ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/KDTREE2/kdtree2.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/global.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/boundaries.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/hashtable.F90
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/mesh.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/vew1d.F90
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/global_3dvs.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/global.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/boundaries.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/hashtable.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/mesh.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/vew1d.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/global_3dvs.F
     ${CMAKE_CURRENT_SOURCE_DIR}/wind/vortex.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/owiwind.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/rs2.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/owi_ice.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/wind.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/nws08.F90
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/normal_flow_boundary.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/owiwind.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/rs2.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/owi_ice.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/wind.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/nws08.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/normal_flow_boundary.F90
     ${CMAKE_CURRENT_SOURCE_DIR}/prep/presizes.F
     ${CMAKE_CURRENT_SOURCE_DIR}/prep/pre_global.F
     ${CMAKE_CURRENT_SOURCE_DIR}/prep/metis.F
@@ -44,28 +44,28 @@ set(ADCPREP_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/prep/adcprep.F
     ${CMAKE_CURRENT_SOURCE_DIR}/prep/decomp.F
     ${CMAKE_CURRENT_SOURCE_DIR}/prep/prep_weir.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/itpackv.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/nodalattr.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/harm.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/itpackv.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/nodalattr.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/harm.F
     ${CMAKE_CURRENT_SOURCE_DIR}/prep/read_global.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/subdomain.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/gwce.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/wetdry.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/momentum.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/subdomain.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/gwce.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/wetdry.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/momentum.F
     ${CMAKE_CURRENT_SOURCE_DIR}/prep/prep.F
     ${CMAKE_CURRENT_SOURCE_DIR}/prep/interp.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/sponge_layer.F90
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/quadrature.F90
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/couple2baroclinic3D.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/internaltide.F90
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/subgridLookup.F)
+    ${CMAKE_CURRENT_SOURCE_DIR}/sponge_layer.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/quadrature.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/couple2baroclinic3D.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/internaltide.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/subgridLookup.F)
 
 if(NETCDF_WORKING)
   set(ADCPREP_SOURCES
       ${ADCPREP_SOURCES}
-      ${CMAKE_CURRENT_SOURCE_DIR}/src/owiwind_netcdf.F
-      ${CMAKE_CURRENT_SOURCE_DIR}/src/netcdfio.F90
-      ${CMAKE_CURRENT_SOURCE_DIR}/src/netcdf_error.F90)
+      ${CMAKE_CURRENT_SOURCE_DIR}/owiwind_netcdf.F
+      ${CMAKE_CURRENT_SOURCE_DIR}/netcdfio.F90
+      ${CMAKE_CURRENT_SOURCE_DIR}/netcdf_error.F90)
 endif()
 
 add_executable(adcprep ${ADCPREP_SOURCES})

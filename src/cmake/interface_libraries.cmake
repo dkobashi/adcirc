@@ -80,7 +80,7 @@ function(adcirc_create_interface_libraries)
 
   target_include_directories(
     adcirc_link_libraries INTERFACE ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/mod/adcirc_version
-                                    ${CMAKE_CURRENT_SOURCE_DIR}/prep ${CMAKE_CURRENT_SOURCE_DIR}/src)
+                                    ${CMAKE_CURRENT_SOURCE_DIR}/prep ${CMAKE_CURRENT_SOURCE_DIR})
 
   if(NETCDF_WORKING)
     target_compile_definitions(adcirc_link_libraries INTERFACE ADCNETCDF)

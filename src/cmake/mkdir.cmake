@@ -15,5 +15,5 @@
 # ######################################################################################################################
 add_library(adcirc_mkdir OBJECT ${CMAKE_CURRENT_SOURCE_DIR}/prep/mkdir.c)
 add_library(adcirc::mkdir ALIAS adcirc_mkdir)
-target_include_directories(adcirc_mkdir PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(adcirc_mkdir PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 set_target_properties(adcirc_mkdir PROPERTIES EXCLUDE_FROM_ALL TRUE)

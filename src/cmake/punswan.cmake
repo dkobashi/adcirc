@@ -101,15 +101,15 @@ set(SWANONLY2_PARALLEL_SOURCES
     ${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/swanonly_parallel_source/fftpack51.f90)
 
 set(MSGLIB_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/sizes.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/constants.F90
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/terminate.F90
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/logging.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/sizes.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/constants.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/terminate.F90
+    ${CMAKE_CURRENT_SOURCE_DIR}/logging.F90
     ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/KDTREE2/kdtree2.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/global.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/boundaries.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/global_3dvs.F
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/messenger.F90)
+    ${CMAKE_CURRENT_SOURCE_DIR}/global.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/boundaries.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/global_3dvs.F
+    ${CMAKE_CURRENT_SOURCE_DIR}/messenger.F90)
 
 add_library(templib_punmsglib OBJECT ${MSGLIB_SOURCES})
 add_library(templib_punswan1 OBJECT ${SWANONLY1_PARALLEL_SOURCES})
