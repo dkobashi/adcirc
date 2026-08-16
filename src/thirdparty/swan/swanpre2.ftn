@@ -2687,6 +2687,26 @@
       vert => gridobject%vert_grid                                        40.80
       face => gridobject%face_grid                                        40.80
 !
+!     TMP is a scratch pointer reused throughout this routine to build
+!     several temporary XYPT linked lists (SIDE-marker point matching,
+!     obstacle/point geometry reading, etc.). Some of those code paths --
+!     e.g. the SIDE-marker point-matching loop below, when this rank's
+!     local subdomain has zero points on the requested marker (K=0) --
+!     never touch TMP at all before the routine's common cleanup does
+!     "IF (ASSOCIATED(TMP)) DEALLOCATE(TMP)". Without nullifying it here,
+!     TMP retains its undefined initial value on a call where no earlier
+!     section allocated it, so ASSOCIATED(TMP) reads garbage and can
+!     spuriously be .TRUE., causing DEALLOCATE to free an invalid pointer
+!     (observed directly: glibc "free(): invalid pointer" under a GNU
+!     build, and a downstream "floating invalid - possible uninitialized
+!     real/complex variable" trap further into input parsing under an
+!     Intel build with -init=snan -fpe0 -- consistent symptoms of the
+!     same underlying corruption, reproduced independently on both
+!     toolchains). Defining TMP's association status here makes every
+!     later ASSOCIATED(TMP) check in this routine well-defined.
+!
+      NULLIFY(TMP)
+!
       IF (OPTG.EQ.5) THEN                                                 40.80
 !
 !        in case of unstructured grid, make list of boundary points

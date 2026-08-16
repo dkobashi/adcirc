@@ -82,6 +82,7 @@ subroutine SwanVertlist ( compda )
     real                              :: rtmp       ! temporary stored real for swapping
     real                              :: sdir       ! sweep direction
     real                              :: wdsum      ! total sum of wind direction
+    real                              :: windsort   ! candidate sweep direction from mean wind direction
     real                              :: wx         ! wind velocity in x-direction
     real                              :: wy         ! wind velocity in y-direction
     !
@@ -112,34 +113,53 @@ subroutine SwanVertlist ( compda )
     !
     ! check first sweep direction
     !
-    if ( .not. asort > -999. ) then
-!      if asort still does not have a value, try space-varying wind and take the mean of wind direction
-       if ( VARWI ) then
-!         retrieve current wind field
-          if ( NSTATM == 1 ) &
-            call FLFILE ( 5, 6, WXI, WYI, 0, JWX2, JWX3, 0, &
-                          JWY2, JWY3, COSWC, SINWC, compda, &
-                          XCGRID, YCGRID, KGRPNT, ierr )
-          k     = 0
-          wdsum = 0.
-          do j = 1, nverts
-!            internal vertices and ghost vertices only
-             if ( vmark(j) == 0 .or. vmark(j) == 999 ) then
-                wx = compda(j,JWX2)
-                wy = compda(j,JWY2)
-                if ( wx /= 0. .or. wy /= 0. ) then
-                   k = k + 1
-                   wdsum = wdsum + atan2(wy,wx)
-                endif
+    ! NOTE: participation in the SwanSumOverNodes collective below must be
+    ! identical on every rank. VARWI is a run-wide flag (uniform across
+    ! ranks); gating the reduction on the per-rank "asort already has a
+    ! value" check instead (the previous behavior) does NOT give a uniform
+    ! answer, because asort is set above from a per-rank BOUNDSPEC entry
+    ! (see swanmain.ftn) that only exists on ranks whose subdomain happens
+    ! to own an open-boundary point. In a parallel run where boundary
+    ! ownership is split across only some ranks -- the normal case once
+    ! fort.26 is prepared per-subdomain via prep26obc_constant.pl -- ranks
+    ! with a boundary spec skipped this call while ranks without one made
+    ! it, a genuine MPI collective-call-count mismatch that deadlocks the
+    ! whole run at the first real timestep. Computing the candidate wind
+    ! direction and calling SwanSumOverNodes unconditionally (whenever
+    ! VARWI is set) on every rank, then using it only if asort is still
+    ! unset, keeps the original value-selection behavior (a real boundary
+    ! direction always wins) while making the collective itself safe.
+    !
+    if ( VARWI ) then
+!      retrieve current wind field
+       if ( NSTATM == 1 ) &
+         call FLFILE ( 5, 6, WXI, WYI, 0, JWX2, JWX3, 0, &
+                       JWY2, JWY3, COSWC, SINWC, compda, &
+                       XCGRID, YCGRID, KGRPNT, ierr )
+       k     = 0
+       wdsum = 0.
+       do j = 1, nverts
+!         internal vertices and ghost vertices only
+          if ( vmark(j) == 0 .or. vmark(j) == 999 ) then
+             wx = compda(j,JWX2)
+             wy = compda(j,JWY2)
+             if ( wx /= 0. .or. wy /= 0. ) then
+                k = k + 1
+                wdsum = wdsum + atan2(wy,wx)
              endif
-          enddo
-          asort = wdsum / real(k)
-!PUN          call SwanSumOverNodes ( asort )
-!PUN          asort = asort / real(MNPROC)
+          endif
+       enddo
+       if ( k > 0 ) then
+          windsort = wdsum / real(k)
        else
-!         final attempt: set sweep direction to zero
-          asort = 0.
+          windsort = 0.
        endif
+!PUN       call SwanSumOverNodes ( windsort )
+!PUN       windsort = windsort / real(MNPROC)
+       if ( .not. asort > -999. ) asort = windsort
+    else
+!      final attempt: set sweep direction to zero
+       if ( .not. asort > -999. ) asort = 0.
     endif
     if ( ITEST >= 40 ) write (PRINTF,10) nsweep, 180.*asort/PI
     asort = asort - PI/real(nsweep)

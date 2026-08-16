@@ -103,6 +103,11 @@ subroutine SwanBpntlist
     !
     integer, dimension(:), allocatable :: blistot    ! list of all boundary vertices in ascending order
     integer, dimension(:), allocatable :: IARR1, IARR2 ! temporary array                                41.14
+    integer, dimension(:), allocatable :: JARR1, JARR2 ! boundary polygon (JBG) owning each entry of
+                                                        ! IARR1/IARR2, since a single marker VM's points
+                                                        ! can legitimately span more than one disconnected
+                                                        ! local polygon on a parallel subdomain (see fix
+                                                        ! below at the "Side is part of 2 boundaries" case)
     !
     real                               :: d1         ! distance of a point to origin
     real                               :: d2         ! distance of another point to origin
@@ -151,6 +156,22 @@ subroutine SwanBpntlist
     ! determine total number of boundary vertices
     !
     nbptot = count(mask=vert(:)%atti(VMARKER)==1)
+    !
+    ! This subdomain owns zero boundary-marked vertices -- can legitimately
+    ! happen in parallel unstructured runs when a rank's local partition is
+    ! entirely interior to the global mesh and does not touch any open or
+    ! land boundary. Without this guard, MINLOC below returns 0 (its
+    ! documented result for an all-false mask), and the code unconditionally
+    ! writes blistot(1) and vert(0)%atti(BPOL) -- both out-of-bounds
+    ! (blistot is allocated as (0:nbptot)=(0:0) here, and vert is 1-indexed)
+    ! -- causing a segfault. Every downstream consumer of blist/nbpt in
+    ! SWBOUN is already gated by "DO JBG = 1, nbpol", so nbpol=0 safely
+    ! short-circuits them.
+    !
+    if ( nbptot == 0 ) then
+       nbpol = 0
+       return
+    endif
     !
     allocate(blistot(0:nbptot))
     blistot = 0
@@ -337,7 +358,27 @@ subroutine SwanBpntlist
        !
        if ( icntfc > 4*nfaces ) then
           !
-          call msgerr ( 4, 'SwanBpntlist: list of boundary vertices could not be completed ' )
+          ! The consecutive walk around this subdomain's boundary faces
+          ! could not be completed within a generous iteration budget --
+          ! observed on a real parallel decomposition where a rank's local
+          ! land-boundary topology (fragmented by the subdomain cut) breaks
+          ! the algorithm's assumption of a single traceable polygon. This
+          ! used to be msgerr level 4 ("Terminating error") with an
+          ! unconditional return leaving nbpt/nbpol/blist only partially
+          ! set up. Combined with a low MAXERR, that permanently elevates
+          ! LEVERR for the rest of the run, which trips STPNOW() on every
+          ! later call in swanmain and silently skips
+          ! ComputeRadiationStresses for this rank from then on -- leaving
+          ! ADCIRC_SXX unallocated and crashing ComputeWaveDrivenForces
+          ! (couple2swan.F) on the very first coupled timestep.
+          !
+          ! Fix: gracefully truncate to whatever was actually walked (the
+          ! unreachable remainder of VMARKER==1 vertices, if any, simply
+          ! won't be part of any boundary polygon here) instead of aborting.
+          ! Downgraded to level 2 so it stays visible without escalating.
+          !
+          call msgerr ( 2, 'SwanBpntlist: list of boundary vertices could'// &
+     &                     ' not be fully completed; using partial list ' )
           !
           if ( ITEST >= 30 .or. idebug == 1 ) then
              write(PRTEST,*) 'error in SwanBpntlist: vertex vc not found'
@@ -347,7 +388,8 @@ subroutine SwanBpntlist
              write(PRTEST,*) 'error in SwanBpntlist: nbptot =  ', nbptot
              write(PRTEST,*) 'error in SwanBpntlist: blistot = ', blistot
           endif
-          return
+          nbptot = k
+          exit faceloop
           !
        endif
        !
@@ -439,6 +481,7 @@ subroutine SwanBpntlist
 !TEST    write (prtest, *) 'test VMMAX ', VMMAX, nbpol
     !
     ALLOCATE(IARR1(SUM(nbpt)))
+    ALLOCATE(JARR1(SUM(nbpt)))
     DO VM=1, VMMAX
       MIP = 0
       JJ = 0
@@ -453,11 +496,22 @@ subroutine SwanBpntlist
           IF ( vmark(IX) == VM ) THEN
             MIP = MIP+1
             IARR1(MIP) = IP
-            if (JJ==0) then
-              JJ=JBG
-            elseif (JJ/=JBG) then
-              !call msgerr (1, 'Side is part of 2 boundaries')
-            endif
+            !
+            ! Record which polygon (JBG) this entry came from. A single
+            ! marker VM's points can legitimately span more than one
+            ! disconnected local polygon on a parallel subdomain (a
+            ! subdomain boundary can slice a global boundary feature into
+            ! separate pieces). The old code here only ever remembered the
+            ! first JBG it saw (via a single JJ) and later indexed
+            ! blist(IP,JJ) for every matched point regardless of which
+            ! polygon IP actually came from -- for points from a later
+            ! polygon this reads blist at a position beyond that first
+            ! polygon's real extent (blist is zero-padded out to maxnbp),
+            ! yielding IX=0 and an out-of-bounds vert(0) access. Tracking
+            ! the owning polygon per-entry in JARR1 fixes this.
+            !
+            JARR1(MIP) = JBG
+            if (JJ==0) JJ=JBG
           ENDIF
         ENDDO
       ENDDO
@@ -465,15 +519,18 @@ subroutine SwanBpntlist
       IF ( MIP/=0 ) THEN
         !
         ALLOCATE(IARR2(MIP))
+        ALLOCATE(JARR2(MIP))
         IARR2(1:MIP) = IARR1(1:MIP)
+        JARR2(1:MIP) = JARR1(1:MIP)
         ISH = 0
         DO IPP = 2, MIP
-          IF ( IARR2(IPP)/=IARR2(IPP-1)+1 ) THEN
-            ISH = IPP-1
-            EXIT
+          IF ( JARR2(IPP)/=JARR2(IPP-1) .OR. IARR2(IPP)/=IARR2(IPP-1)+1 ) THEN
+             ISH = IPP-1
+             EXIT
           ENDIF
         ENDDO
         IARR2 = CSHIFT(IARR2,ISH)
+        JARR2 = CSHIFT(JARR2,ISH)
 !TEST        write (prtest, *) 'Shift ', ISH, MIP, IARR2(1)
         !
         ALLOCATE(OPSTMP)
@@ -486,11 +543,12 @@ subroutine SwanBpntlist
         OPSTMP%PSNAME = PSNAME
         DO IPP = 1, MIP
           IP = IARR2(IPP)
-          IX = blist(IP,JJ)
+          IX = blist(IP,JARR2(IPP))
           OPSTMP%XP(IPP) = vert(IX)%attr(VERTX)
           OPSTMP%YP(IPP) = vert(IX)%attr(VERTY)
         ENDDO
         DEALLOCATE(IARR2)
+        DEALLOCATE(JARR2)
         IF (ITEST.GE.10) WRITE (PRTEST, 104) PSNAME, MIP
         NULLIFY(OPSTMP%NEXTOPS)
         IF ( .NOT.LOPS ) THEN
@@ -505,5 +563,6 @@ subroutine SwanBpntlist
       ENDIF
     ENDDO
     DEALLOCATE(IARR1)
+    DEALLOCATE(JARR1)
     !
 end subroutine SwanBpntlist

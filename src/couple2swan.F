@@ -963,6 +963,9 @@ CTGA 111003:  Adding ability to read in ice info from fort.26 file
       USE SWCOMM3,  ONLY: SWAN_WBICETH => WBICETH,
      &                    SWAN_IICE => IICE
       USE TIMECOMM, ONLY: SWAN_DT => DT
+#ifdef CMPI
+      USE MESSENGER, ONLY: msg_imax
+#endif
 
       IMPLICIT NONE
 
@@ -1079,6 +1082,29 @@ C      ENDDO
 Casey 090302: Compute the coupling interval as equivalent
 C             to the SWAN time step.
       CouplingInterval = SWAN_DT / DT
+!
+!     Each MPI rank parses its own copy of the SWAN command file (fort.26)
+!     independently to determine SWAN_DT (from the COMPUTE line), which is
+!     supposed to be identical on every rank since it's a whole-run constant
+!     from a file shared across all ranks. In practice, on some parallel
+!     decompositions, one or more ranks' local parse of fort.26 silently
+!     ends up with SWAN_DT=0 (observed directly: 1 of 8 ranks, with no error
+!     printed) -- almost certainly a rank-dependent short-circuit somewhere
+!     earlier in SWAN's directive-by-directive command parsing (e.g. in the
+!     unstructured SIDE-marker boundary processing, which does behave
+!     differently per rank depending on how many local boundary points that
+!     rank's subdomain owns), rather than SWAN_DT parsing itself being at
+!     fault. A CouplingInterval of 0 makes every rank divide-by-zero on the
+!     very first "MOD(ITIME,CouplingInterval)" call in adcirc_run
+!     (adcirc.F). Since CouplingInterval must be identical across ranks for
+!     the coupled run to behave consistently regardless of which rank's
+!     local parse succeeded, take the max across ranks: the correct value is
+!     always a small positive integer, and a failed parse always yields 0.
+!     Not needed in serial (single process, no per-rank divergence possible).
+!
+#ifdef CMPI
+      CouplingInterval = msg_imax(CouplingInterval)
+#endif
 
 C-----------------------------------------------------------------------
       END SUBROUTINE PADCSWAN_INIT
